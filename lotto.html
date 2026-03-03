@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lotto-arvonta</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 2rem;
+    }
+
+    h1 {
+      color: #ffd700;
+      font-size: 2.5rem;
+      margin-bottom: 0.4rem;
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      color: #aab8c2;
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .rivit-valinta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      color: #aab8c2;
+      font-size: 1rem;
+    }
+
+    .rivit-valinta label {
+      white-space: nowrap;
+    }
+
+    .rivit-valinta input[type="number"] {
+      width: 70px;
+      padding: 0.4rem 0.6rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      border: 2px solid #ffd700;
+      border-radius: 10px;
+      background: #1a1a2e;
+      color: #ffd700;
+      outline: none;
+    }
+
+    .rivit-valinta input[type="number"]:focus {
+      box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.25);
+    }
+
+    .results-container {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      min-height: 80px;
+    }
+
+    .rivi {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .rivi-numero {
+      color: #4a5568;
+      font-size: 0.9rem;
+      font-weight: 600;
+      min-width: 24px;
+      text-align: right;
+    }
+
+    .balls-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+    }
+
+    .ball {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe066, #f59e0b, #b45309);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #1a1a2e;
+      box-shadow:
+        0 6px 20px rgba(0,0,0,0.5),
+        inset 0 -4px 8px rgba(0,0,0,0.2),
+        inset 0 4px 8px rgba(255,255,255,0.3);
+      opacity: 0;
+      transform: scale(0.3) rotate(-180deg);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .ball.visible {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .placeholder {
+      color: #4a5568;
+      font-size: 1.1rem;
+    }
+
+    button {
+      background: linear-gradient(135deg, #ffd700, #f59e0b);
+      color: #1a1a2e;
+      border: none;
+      padding: 1rem 3rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 215, 0, 0.55);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    @media (max-width: 500px) {
+      h1 { font-size: 1.8rem; }
+      .ball { width: 56px; height: 56px; font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>LOTTO</h1>
+  <p class="subtitle">7 numeroa väliltä 1–40</p>
+
+  <div class="rivit-valinta">
+    <label for="rivimaara">Rivejä:</label>
+    <input type="number" id="rivimaara" min="1" max="20" value="1">
+  </div>
+
+  <div class="results-container" id="results">
+    <span class="placeholder">Paina nappia arvotaksesi numerot</span>
+  </div>
+
+  <button id="btn" onclick="arvoNumerot()">Arvo numerot</button>
+
+  <script>
+    function sekoita(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function arvoRivi() {
+      const numerot = Array.from({ length: 40 }, (_, i) => i + 1);
+      return sekoita(numerot).slice(0, 7).sort((a, b) => a - b);
+    }
+
+    function arvoNumerot() {
+      const btn = document.getElementById('btn');
+      const results = document.getElementById('results');
+      const rivimaara = Math.min(20, Math.max(1, parseInt(document.getElementById('rivimaara').value) || 1));
+
+      btn.disabled = true;
+      results.innerHTML = '';
+
+      const rivit = Array.from({ length: rivimaara }, () => arvoRivi());
+      const totalBalls = rivimaara * 7;
+      let revealed = 0;
+
+      rivit.forEach((arvotut, riviIdx) => {
+        const rivi = document.createElement('div');
+        rivi.className = 'rivi';
+
+        if (rivimaara > 1) {
+          const label = document.createElement('span');
+          label.className = 'rivi-numero';
+          label.textContent = (riviIdx + 1) + '.';
+          rivi.appendChild(label);
+        }
+
+        const ballsDiv = document.createElement('div');
+        ballsDiv.className = 'balls-container';
+
+        arvotut.forEach((n, ballIdx) => {
+          const ball = document.createElement('div');
+          ball.className = 'ball';
+          ball.textContent = n;
+          ballsDiv.appendChild(ball);
+
+          const delay = 100 + (riviIdx * 7 + ballIdx) * 130;
+          setTimeout(() => {
+            ball.classList.add('visible');
+            revealed++;
+            if (revealed === totalBalls) btn.disabled = false;
+          }, delay);
+        });
+
+        rivi.appendChild(ballsDiv);
+        results.appendChild(rivi);
+      });
+    }
+  </script>
+
+</body>
+</html>
